@@ -11,6 +11,9 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 > Los cambios que están en `develop` pero no en un release van acá.
 
+### Added
+- Tests de punta a punta de la subida de PDFs: si la base falla después de escribir el archivo, la respuesta es 500 y no queda ningún archivo en disco; un HTML con `<script>` o un archivo con `%PDF-` en el medio dan 422 sin llegar al disco, y un políglota que empieza con `%PDF-` se acepta pero se descarga solo como `application/pdf` con `nosniff`. Documentado en el ADR-002 (compensación archivo/base y PDFs con contenido activo)
+
 ### Changed
 - GRADUAR (ACTIVO → GRADUADO) lo hace la coordinadora desde el detalle del legajo, con el botón "Graduar" y una confirmación. Antes estaba en la máquina de estados como acción del sistema, pero nada la disparaba (ADR-008)
 
