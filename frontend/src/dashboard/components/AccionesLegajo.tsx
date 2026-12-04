@@ -13,7 +13,7 @@
      · Pasar a revisión → nada, un click.
      · Observar         → un comentario obligatorio (5 caracteres o
                           más): es lo que el aspirante tiene que corregir.
-     · Aprobar, Matricular → confirmación.
+     · Aprobar, Matricular, Graduar → confirmación.
      · Rechazar, Dar de baja → confirmación y comentario opcional.
    ═══════════════════════════════════════════════════════════════ */
 
@@ -69,6 +69,12 @@ const ACCIONES: Partial<Record<AccionLegajo, Config>> = {
     variante: 'primary',
     pregunta: 'El aspirante pasa a ser alumno activo de la cohorte.',
     exito: (l) => `Legajo matriculado: ${l.numeroLegajo}`,
+  },
+  GRADUAR: {
+    pide: 'confirmar',
+    variante: 'primary',
+    pregunta: 'El alumno terminó la carrera y pasa a Graduado. No se puede deshacer.',
+    exito: (l) => `Legajo graduado: ${l.numeroLegajo}`,
   },
   DAR_DE_BAJA: {
     pide: 'comentario-opcional',
