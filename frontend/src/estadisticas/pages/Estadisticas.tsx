@@ -42,6 +42,7 @@ import {
 import Topbar from '../../shared/layout/Topbar'
 import Card from '../../shared/components/Card'
 import Button from '../../shared/components/Button'
+import AvisoMaqueta from '../../shared/components/AvisoMaqueta'
 import StatCard from '../../shared/components/StatCard'
 import BarraChart from '../components/BaraChart'
 import type { BarraDato, CohorteStats } from '../type'
@@ -116,6 +117,8 @@ export default function Estadisticas() {
       </Topbar>
  
       <div className="p-5">
+        <AvisoMaqueta />
+
         {/* Indicadores */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <StatCard
