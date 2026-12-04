@@ -11,6 +11,9 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 > Los cambios que están en `develop` pero no en un release van acá.
 
+### Added
+- Cartel de "Maqueta con datos de ejemplo" arriba de Legajo académico, Planilla docente y Estadísticas: son del módulo especializado y todavía no leen ni guardan nada en el back
+
 ---
 
 ## [v0.5.0] — Core completo (10/11/2026)
