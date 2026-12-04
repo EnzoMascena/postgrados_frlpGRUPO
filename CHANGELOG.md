@@ -11,6 +11,9 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 > Los cambios que están en `develop` pero no en un release van acá.
 
+### Added
+- Tests de la condición de carrera al aprobar (dos aprobaciones simultáneas de la misma cohorte no repiten el número de legajo) y de GRADUAR por la API (200, 409, 401 y 403)
+
 ### Changed
 - GRADUAR (ACTIVO → GRADUADO) lo hace la coordinadora desde el detalle del legajo, con el botón "Graduar" y una confirmación. Antes estaba en la máquina de estados como acción del sistema, pero nada la disparaba (ADR-008)
 
