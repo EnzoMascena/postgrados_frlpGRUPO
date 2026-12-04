@@ -256,17 +256,17 @@ def ver_detalle(
     summary="Cambiar el estado del legajo",
     description=(
         "Coordinador. Aplica una acción de la máquina de estados (plan §9): REVISAR, OBSERVAR, "
-        "APROBAR, RECHAZAR, MATRICULAR o DAR_DE_BAJA. Deja una fila en el historial, manda el "
-        "email que corresponda y responde el detalle actualizado. OBSERVAR exige un comentario "
-        "de 5 caracteres o más; en RECHAZAR y DAR_DE_BAJA es opcional. APROBAR genera el número "
-        "de legajo (`AA-CCC-SSS`)."
+        "APROBAR, RECHAZAR, MATRICULAR, GRADUAR (ADR-008) o DAR_DE_BAJA. Deja una fila en el "
+        "historial, manda el email que corresponda y responde el detalle actualizado. OBSERVAR "
+        "exige un comentario de 5 caracteres o más; en RECHAZAR y DAR_DE_BAJA es opcional. "
+        "APROBAR genera el número de legajo (`AA-CCC-SSS`)."
     ),
     responses={
         **ERRORES_DE_ACCESO,
         403: {
             "description": (
                 "El usuario no es coordinador, o la acción no es del coordinador (ENVIAR y "
-                "CORREGIR son del aspirante; VENCER y GRADUAR, del sistema)"
+                "CORREGIR son del aspirante; VENCER, del sistema)"
             ),
             **_error(403, "FORBIDDEN", MENSAJE_SIN_PERMISO),
         },

@@ -126,7 +126,7 @@ def test_recorrido_del_coordinador_hasta_matricular(
     assert respuesta.status_code == 200
     assert respuesta.json()["estado"] == "ACTIVO"
     assert respuesta.json()["fechaActivacion"] is not None
-    assert respuesta.json()["accionesPermitidas"] == ["DAR_DE_BAJA"]
+    assert respuesta.json()["accionesPermitidas"] == ["GRADUAR", "DAR_DE_BAJA"]
     assert len(bandeja) == emails_antes
 
     # Una fila de auditoría por cambio, en orden, con quién lo hizo.
@@ -243,7 +243,7 @@ def test_observar_sin_comentario_suficiente_da_422(
     assert _auditoria(session, legajo.id) == []
 
 
-@pytest.mark.parametrize("accion", ["ENVIAR", "CORREGIR", "VENCER", "GRADUAR"])
+@pytest.mark.parametrize("accion", ["ENVIAR", "CORREGIR", "VENCER"])
 def test_las_acciones_que_no_son_del_coordinador_dan_403(
     client, headers_coordinador, pendiente, accion
 ):

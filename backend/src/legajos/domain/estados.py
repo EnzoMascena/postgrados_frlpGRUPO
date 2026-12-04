@@ -67,7 +67,7 @@ TRANSICIONES: dict[Accion, Transicion] = {
     Accion.RECHAZAR: _transicion(EstadoLegajo.EN_REVISION, EstadoLegajo.RECHAZADO, Rol.COORDINADOR),
     Accion.MATRICULAR: _transicion(EstadoLegajo.COMPLETADO, EstadoLegajo.ACTIVO, Rol.COORDINADOR),
     Accion.VENCER: _transicion(EstadoLegajo.COMPLETADO, EstadoLegajo.VENCIDO, Rol.SISTEMA),
-    Accion.GRADUAR: _transicion(EstadoLegajo.ACTIVO, EstadoLegajo.GRADUADO, Rol.SISTEMA),
+    Accion.GRADUAR: _transicion(EstadoLegajo.ACTIVO, EstadoLegajo.GRADUADO, Rol.COORDINADOR),
     Accion.DAR_DE_BAJA: _transicion(EstadoLegajo.ACTIVO, EstadoLegajo.BAJA, Rol.COORDINADOR),
 }
 
