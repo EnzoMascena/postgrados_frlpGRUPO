@@ -11,6 +11,9 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 > Los cambios que están en `develop` pero no en un release van acá.
 
+### Added
+- Manual de usuario v1.0 en `docs/MANUAL_DE_USUARIO.md`, también en PDF: instalación, roles, estados del legajo, el paso a paso del aspirante y del coordinador (con Graduar, Rechazar y Dar de baja) y problemas frecuentes. `docs/GUIA_USO.md` ahora apunta al manual
+
 ### Changed
 - GRADUAR (ACTIVO → GRADUADO) lo hace la coordinadora desde el detalle del legajo, con el botón "Graduar" y una confirmación. Antes estaba en la máquina de estados como acción del sistema, pero nada la disparaba (ADR-008)
 

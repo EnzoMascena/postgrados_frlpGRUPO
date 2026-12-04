@@ -1,0 +1,272 @@
+# Manual de usuario · Sistema de Posgrado UTN FRLP
+
+> **Versión 1.0** · diciembre de 2026 · Desarrollo de Software, UTN FRLP.
+> Las capturas son de la versión 0.5 (Core). En la 1.0 las pantallas son las mismas: lo nuevo es el botón "Graduar" y el cartel de maqueta.
+
+## Índice
+
+1. [Qué es el sistema](#1-qué-es-el-sistema)
+2. [Instalación](#2-instalación)
+3. [Roles](#3-roles)
+4. [Estados del legajo](#4-estados-del-legajo)
+5. [Aspirante, paso a paso](#5-aspirante-paso-a-paso)
+6. [Coordinador, paso a paso](#6-coordinador-paso-a-paso)
+7. [Pantallas en construcción](#7-pantallas-en-construcción)
+8. [Problemas frecuentes](#8-problemas-frecuentes)
+
+## 1. Qué es el sistema
+
+El sistema reemplaza el trámite en papel de la Secretaría de Posgrado: el aspirante se preinscribe y sube su documentación por la web, y la coordinación la revisa, la aprueba y le da seguimiento hasta que el alumno se gradúa.
+
+La versión 1.0 cubre el **Core**: preinscripción, documentación, revisión, aprobación, matrícula, graduación y baja. Las pantallas del módulo especializado (legajo académico, planilla docente y estadísticas) todavía son maquetas: ver la [sección 7](#7-pantallas-en-construcción).
+
+## 2. Instalación
+
+### Qué necesitás
+
+| Herramienta | Para qué |
+|---|---|
+| Git | Bajar el código |
+| Docker Desktop, con Docker Compose v2 | Levantar todo con un solo comando |
+
+Con eso alcanza. Para trabajar en el código fuera de Docker hacen falta Node.js 22.22 o más nuevo y uv: está explicado en el [README](../README.md#cómo-levantar-el-proyecto).
+
+### Levantarlo
+
+```bash
+git clone https://github.com/EnzoMascena/postgrados_frlpGRUPO.git
+cd postgrados_frlpGRUPO
+cp .env.example .env        # en PowerShell: Copy-Item .env.example .env
+docker compose up --build
+```
+
+La primera vez tarda unos minutos, porque arma las imágenes. Levanta cuatro servicios: la base de datos (PostgreSQL 16), MailHog, el back y el front. Al arrancar, el back crea las tablas y carga datos de prueba: 3 carreras, 3 cohortes, un coordinador y 11 legajos en distintos estados.
+
+### Dónde está cada cosa
+
+| Qué | Dirección |
+|---|---|
+| El sistema | http://localhost:3000 |
+| Formulario de preinscripción | http://localhost:3000/inscripcion |
+| Ingreso de la coordinación | http://localhost:3000/login |
+| MailHog: los emails que manda el sistema | http://localhost:8025 |
+| Documentación de la API (Swagger) | http://localhost:8000/api/docs |
+
+En esta instalación de prueba los emails no salen a internet: todos llegan a MailHog, aunque el aspirante haya puesto una casilla real.
+
+### Usuario de prueba
+
+| Email | Contraseña | Rol |
+|---|---|---|
+| `admin@fenix.test` | `Admin1234!` | Coordinador |
+
+Son datos de prueba de la cátedra, no una clave real.
+
+### Apagarlo y empezar de cero
+
+| Para | Comando |
+|---|---|
+| Apagar, sin perder los datos | `docker compose down` |
+| Volver a levantarlo | `docker compose up -d` |
+| Borrar todo y volver a los datos de prueba | `docker compose down -v` y después `docker compose up --build` |
+
+## 3. Roles
+
+| Rol | Cómo entra | Qué hace en la versión 1.0 |
+|---|---|---|
+| **Aspirante** | No tiene usuario ni contraseña. Usa el formulario público y después un link personal que le llega por email | Se preinscribe, sube los PDFs, envía a revisión, corrige lo que le observan y sigue su trámite |
+| **Coordinador** | Con email y contraseña, en `/login` | Revisa, observa, aprueba, rechaza, matricula, gradúa y da de baja. Abre y cierra el período de inscripción y exporta los inscriptos a Excel |
+| **Sistema** | Nadie: es una tarea automática | Todos los días a las 3:00 pasa a Vencido los legajos aprobados que llevan 30 días sin matricularse, y les avisa a los coordinadores |
+| Docente, CPR y Administrador | Existen en el sistema, pero todavía no tienen pantallas | Son del módulo especializado |
+
+Cada acción la puede hacer un solo rol. Si otro lo intenta, el sistema responde "No tenés permiso para esta acción". Cada cambio de estado queda anotado en el historial del legajo, con la fecha, quién lo hizo y el comentario, si hubo.
+
+## 4. Estados del legajo
+
+El camino normal es **Borrador → Pendiente → En revisión → Completado → Activo → Graduado**.
+
+| Estado | Qué significa | Qué puede pasar después |
+|---|---|---|
+| Borrador | El aspirante completó el formulario y está subiendo los PDFs | El aspirante lo envía y pasa a Pendiente |
+| Pendiente | Lo envió y espera que lo revisen | El coordinador lo pasa a En revisión |
+| En revisión | El coordinador lo está mirando | Observar (pasa a Observado), Aprobar (Completado) o Rechazar (Rechazado) |
+| Observado | Hay algo para corregir, y el aspirante lo recibió por email | El aspirante corrige, reenvía y vuelve a Pendiente |
+| Completado | Aprobado: tiene número de legajo y 30 días para matricularse | El coordinador lo matricula y pasa a Activo. Si pasan 30 días, el sistema lo pasa a Vencido |
+| Activo | Es alumno de la cohorte | El coordinador lo gradúa (Graduado) o lo da de baja (Baja) |
+| Rechazado, Vencido, Baja y Graduado | Son estados finales | Nada: no se pueden deshacer |
+
+En el detalle de cada legajo solo aparecen los botones de las acciones que se pueden hacer en ese estado. Por ejemplo, "Graduar" aparece solo en los legajos Activos.
+
+## 5. Aspirante, paso a paso
+
+El aspirante no tiene usuario ni contraseña: entra con el link que le llega por email.
+
+### 5.1. Inscribirse
+
+En http://localhost:3000/inscripcion completás tus datos, elegís una o dos carreras y, si querés, pedís beca. Al tocar "Guardar y continuar con la documentación" se crea tu preinscripción.
+
+![Formulario de preinscripción](guia/aspirante-01-formulario.jpg)
+
+### 5.2. Recibir el link
+
+Te llega un email con tu código de seguimiento y el botón "Continuar mi preinscripción". El link vence a los 60 días.
+
+![Email con el link de seguimiento](guia/aspirante-02-email-link.jpg)
+
+### 5.3. Ver tu preinscripción
+
+Con el link entrás a "Mi preinscripción", donde ves el estado, qué documentos te faltan y tus datos.
+
+![Página de seguimiento](guia/aspirante-03-seguimiento.jpg)
+
+### 5.4. Subir los PDFs
+
+En cada documento tocás "Seleccionar archivo PDF". Solo se aceptan PDF de hasta 5 MB. Si subís otro del mismo tipo, reemplaza al anterior.
+
+![Subida de documentos, con un error y dos cargados](guia/aspirante-04-subir-pdfs.jpg)
+
+### 5.5. Enviar a revisión
+
+Cuando tenés todos los documentos obligatorios, "Enviar a revisión" se habilita y te pide confirmar antes de mandar.
+
+![Confirmación de envío](guia/aspirante-05-enviar.jpg)
+
+Al confirmar, la página pasa a Pendiente, te avisa "Recibimos tu preinscripción" y te llega un email con tu código de seguimiento. Desde ese momento ya no podés cambiar tus datos ni tus documentos, salvo que te pidan una corrección.
+
+![Preinscripción enviada](guia/aspirante-05b-enviado.jpg)
+
+### 5.6. Recuperar el link
+
+Si perdiste el email, en la parte de arriba del formulario escribís tu email y tocás "Enviarme el link". Te llega un link nuevo, que también dura 60 días. Los anteriores siguen andando hasta que vencen.
+
+La pantalla responde lo mismo aunque el email no esté inscripto: así nadie puede averiguar quién se preinscribió.
+
+![Recuperar el link](guia/aspirante-06-recuperar-link.png)
+
+### 5.7. Ver una observación y corregir
+
+Si la Secretaría te pide algo, lo ves arriba de todo, en amarillo.
+
+![Legajo con observaciones](guia/aspirante-07-observado.png)
+
+Si lo que hay que corregir es un dato, tocás "Editar mis datos", lo cambiás y guardás. Si es un documento, subís el PDF nuevo en su lugar.
+
+![Editar mis datos](guia/aspirante-07b-editar-datos.jpg)
+
+Cuando terminaste, tocás "Reenviar corrección" y confirmás: vuelve a Pendiente y te llega el email "Recibimos tu corrección".
+
+![Reenviar la corrección](guia/aspirante-07c-reenviar.jpg)
+
+### 5.8. Ver la aprobación
+
+Cuando te aprueban, ves tu número de legajo y la fecha límite para matricularte.
+
+![Legajo aprobado](guia/aspirante-08-aprobado.jpg)
+
+## 6. Coordinador, paso a paso
+
+### 6.1. Entrar
+
+En http://localhost:3000/login entrás con tu email y contraseña. En la instalación de prueba: `admin@fenix.test` / `Admin1234!`. La sesión dura 8 horas.
+
+![Login](guia/coordinador-01-login.png)
+
+### 6.2. Ver el dashboard
+
+Arriba ves los totales de la cohorte y, abajo, todos los inscriptos con su estado y cuántos documentos subieron.
+
+![Dashboard](guia/coordinador-02-dashboard.jpg)
+
+### 6.3. Buscar y filtrar
+
+Buscás por DNI (con o sin puntos) o por apellido (3 letras como mínimo), y combinás los filtros de estado, carrera y beca.
+
+![Búsqueda por apellido](guia/coordinador-03-buscar.png)
+
+### 6.4. Abrir y cerrar el período
+
+Con el interruptor "Período de inscripción", arriba a la derecha, abrís o cerrás la inscripción de la cohorte. Al cerrarla podés poner la fecha de la próxima apertura, y el formulario se la muestra al aspirante.
+
+![Cerrar la inscripción](guia/coordinador-04-periodo.jpg)
+
+### 6.5. Abrir un legajo
+
+En el dashboard tocás "Ver legajo" y ves los datos, las carreras y la beca, los documentos, el historial y las acciones que se pueden hacer en ese estado.
+
+![Detalle del legajo](guia/coordinador-05-detalle.jpg)
+
+### 6.6. Ver un PDF
+
+En "Documentación" tocás "Ver" al lado del documento, y el PDF se abre en una ventana sin salir del legajo.
+
+![Vista previa de un PDF](guia/coordinador-06-ver-pdf.jpg)
+
+### 6.7. Pasar a revisión
+
+En un legajo Pendiente tocás "Pasar a revisión". Queda En revisión y el cambio se anota en el historial.
+
+![Legajo pasado a revisión](guia/coordinador-07-revisar.jpg)
+
+### 6.8. Observar
+
+Si falta algo, tocás "Observar" y escribís qué tiene que corregir, con 5 caracteres como mínimo. Al aspirante le llega por email y el legajo queda Observado.
+
+![Observar el legajo](guia/coordinador-08-observar.jpg)
+
+### 6.9. Rechazar
+
+En un legajo En revisión tocás "Rechazar". Podés dejar un comentario, que es opcional, y confirmás. El legajo queda Rechazado, se cierra y al aspirante le llega un email. No se puede deshacer.
+
+### 6.10. Aprobar
+
+Tocás "Aprobar" y confirmás. Se asigna el número de legajo, con el formato `AA-CCC-SSS`, y el aspirante recibe un email con 30 días para matricularse.
+
+![Confirmar la aprobación](guia/coordinador-09-aprobar.jpg)
+
+Al confirmar, el número de legajo aparece arriba y en el aviso, y el legajo queda Completado.
+
+![Legajo aprobado](guia/coordinador-09b-aprobado.jpg)
+
+### 6.11. Matricular
+
+Cuando el aspirante se matricula, en el legajo Completado tocás "Matricular" y confirmás: pasa a Activo.
+
+![Confirmar la matrícula](guia/coordinador-10-matricular.jpg)
+
+Si en 30 días no se matricula, el sistema pasa el legajo a Vencido solo y les avisa a los coordinadores por email.
+
+### 6.12. Graduar
+
+Cuando el alumno terminó la carrera, en el legajo Activo tocás "Graduar" y confirmás. El legajo queda Graduado, que es su estado final. No se manda email.
+
+Lo dispara el coordinador, y no el sistema, porque los datos para decidir si alguien terminó (el trabajo final y las materias aprobadas) son del módulo especializado, que todavía no está hecho. El motivo está en el [ADR-008](../adr/ADR-008-graduar-lo-dispara-la-coordinadora.md).
+
+### 6.13. Dar de baja
+
+En un legajo Activo tocás "Dar de baja". Podés dejar un comentario, que es opcional, y confirmás. El alumno deja de estar activo y el legajo queda en Baja. No se puede deshacer.
+
+### 6.14. Exportar a Excel
+
+Con la búsqueda y los filtros que quieras, tocás "Exportar" y se baja `inscriptos-cohorte2026-AAAA-MM-DD.xlsx`, con los mismos legajos que muestra la tabla.
+
+![Botón Exportar del dashboard](guia/coordinador-11-exportar.jpg)
+
+## 7. Pantallas en construcción
+
+En el menú de la izquierda, **Legajo académico**, **Estadísticas** y **Planilla** dicen "(demo)". Son del módulo especializado y muestran datos de ejemplo: no leen la base y lo que se cambia ahí no se guarda. Arriba de cada una hay un cartel amarillo que dice "Maqueta con datos de ejemplo".
+
+## 8. Problemas frecuentes
+
+| Qué pasa | Por qué y qué hacer |
+|---|---|
+| "Inscripción cerrada" al abrir el formulario | El coordinador cerró el período. Si cargó la fecha de la próxima apertura, aparece en ese mismo cartel |
+| "Ya existe una preinscripción con este DNI para la cohorte actual" | Ya te preinscribiste. Para seguir con esa preinscripción, pedí el link con "Enviarme el link" ([5.6](#56-recuperar-el-link)) |
+| "El link no es válido o venció. Pedí uno nuevo con tu email" | Cada link dura 60 días desde que te llegó. Pedí uno nuevo con "Enviarme el link" ([5.6](#56-recuperar-el-link)) |
+| "Solo se aceptan archivos en formato PDF" o "El archivo es demasiado grande. Máximo permitido: 5MB" | Subí el documento en PDF, de hasta 5 MB. Si es un escaneo pesado, bajale la resolución |
+| "Enviar a revisión" no se habilita | Falta algún documento obligatorio. En "Mi preinscripción" figura cuáles faltan |
+| "Llegaste al límite de 10 envíos por hora" | Para evitar abusos, el formulario y el pedido de link aceptan 10 envíos por hora desde la misma conexión. Esperá el tiempo que indica el mensaje |
+| No llega el email | En la instalación de prueba, los emails no salen a internet: están en MailHog, en http://localhost:8025 |
+| "Email o contraseña incorrectos" | Revisá los dos datos. En la instalación de prueba: `admin@fenix.test` / `Admin1234!` |
+| "Tu sesión venció o no es válida. Volvé a iniciar sesión" | La sesión del coordinador dura 8 horas. Volvé a entrar en `/login` |
+| No aparece el botón de una acción en el legajo | Esa acción no corresponde al estado del legajo. Fijate en la tabla de la [sección 4](#4-estados-del-legajo) |
+| El sistema no levanta, o un puerto está ocupado | Está en la sección "Si algo falla" del [README](../README.md#si-algo-falla) |
