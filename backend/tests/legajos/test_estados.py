@@ -17,7 +17,8 @@ from src.shared.roles import Rol
 
 E = EstadoLegajo
 
-# Copia a mano de la tabla del plan §9: (acción, desde, hacia, rol que la puede hacer).
+# Copia a mano de la tabla del plan §9, con GRADUAR de la coordinadora (ADR-008):
+# (acción, desde, hacia, rol que la puede hacer).
 TABLA_DEL_PLAN = [
     (Accion.ENVIAR, E.BORRADOR, E.PENDIENTE, Rol.ASPIRANTE),
     (Accion.REVISAR, E.PENDIENTE, E.EN_REVISION, Rol.COORDINADOR),
@@ -27,7 +28,7 @@ TABLA_DEL_PLAN = [
     (Accion.RECHAZAR, E.EN_REVISION, E.RECHAZADO, Rol.COORDINADOR),
     (Accion.MATRICULAR, E.COMPLETADO, E.ACTIVO, Rol.COORDINADOR),
     (Accion.VENCER, E.COMPLETADO, E.VENCIDO, Rol.SISTEMA),
-    (Accion.GRADUAR, E.ACTIVO, E.GRADUADO, Rol.SISTEMA),
+    (Accion.GRADUAR, E.ACTIVO, E.GRADUADO, Rol.COORDINADOR),
     (Accion.DAR_DE_BAJA, E.ACTIVO, E.BAJA, Rol.COORDINADOR),
 ]
 DESDE = {accion: desde for accion, desde, _, _ in TABLA_DEL_PLAN}
@@ -83,7 +84,7 @@ def test_el_rol_se_valida_antes_que_el_estado():
         (E.EN_REVISION, [Accion.OBSERVAR, Accion.APROBAR, Accion.RECHAZAR]),
         (E.OBSERVADO, []),
         (E.COMPLETADO, [Accion.MATRICULAR]),
-        (E.ACTIVO, [Accion.DAR_DE_BAJA]),
+        (E.ACTIVO, [Accion.GRADUAR, Accion.DAR_DE_BAJA]),
         (E.VENCIDO, []),
         (E.RECHAZADO, []),
         (E.BAJA, []),

@@ -118,7 +118,7 @@ def servicio(repo, notificador) -> ServicioEstados:
         (Accion.MATRICULAR, EstadoLegajo.COMPLETADO, EstadoLegajo.ACTIVO, COORDINADOR),
         (Accion.VENCER, EstadoLegajo.COMPLETADO, EstadoLegajo.VENCIDO, SISTEMA),
         (Accion.DAR_DE_BAJA, EstadoLegajo.ACTIVO, EstadoLegajo.BAJA, COORDINADOR),
-        (Accion.GRADUAR, EstadoLegajo.ACTIVO, EstadoLegajo.GRADUADO, SISTEMA),
+        (Accion.GRADUAR, EstadoLegajo.ACTIVO, EstadoLegajo.GRADUADO, COORDINADOR),
     ],
 )
 def test_cada_accion_valida_cambia_el_estado_audita_y_avisa(
