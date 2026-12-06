@@ -47,6 +47,7 @@ import Topbar from '../../shared/layout/Topbar'
 import Card from '../../shared/components/Card'
 import Badge from '../../shared/components/Badge'
 import Button from '../../shared/components/Button'
+import AvisoMaqueta from '../../shared/components/AvisoMaqueta'
 import CeldaAsistencia from '../components/CeldaAsistencia'
 import BarraAsistencia from '../components/BarraAsistencia'
 import type { Asistencia, EstudiantePlanilla } from '../types'
@@ -138,6 +139,8 @@ export default function PlanillaDocente() {
       </Topbar>
 
       <div className="p-5">
+        <AvisoMaqueta />
+
         {/* Recordatorio de la fecha límite de carga. En el sistema
             final esto además dispara un mail automático al docente. */}
         <div className="flex items-start gap-2 p-3 mb-4 rounded-card border border-warn-border bg-warn-bg text-[12.5px] text-warn">
