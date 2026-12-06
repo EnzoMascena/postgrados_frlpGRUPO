@@ -53,10 +53,47 @@ Cada aspirante sube entre 5 y 7 PDFs: DNI, títulos, partida de nacimiento, cons
 
 1. **El nombre en disco es un UUID nuevo, nunca el que eligió el aspirante.** Así un nombre como `../../main.py` no puede escribir fuera de la carpeta, dos archivos no chocan y el nombre no revela nada. El nombre original se guarda solo para mostrarlo y para el nombre de la descarga, sin la ruta que mandan algunos navegadores (`C:\fakepath\dni.pdf` queda `dni.pdf`) y con 255 caracteres como máximo.
 2. **Se lee como mucho 5 MB + 1 byte.** Alcanza para saber que el archivo se pasa, sin cargar en memoria uno enorme.
-3. **Orden de escritura para que base y disco no se desincronicen:** primero se escribe el archivo nuevo, después la fila. Si la base falla, se borra el archivo recién escrito. Al reemplazar, el archivo viejo se borra recién cuando la base ya cambió: si la base fallaba, la fila seguía apuntándole.
+3. **Orden de escritura para que base y disco no se desincronicen:** primero se escribe el archivo nuevo, después la fila. Si la base falla, se borra el archivo recién escrito. Al reemplazar, el archivo viejo se borra recién cuando la base ya cambió: si la base fallaba, la fila seguía apuntándole. El detalle está en [Compensación archivo/base](#compensación-archivobase).
 4. **Un documento ajeno da el mismo 404 que uno que no existe.** Así no se puede averiguar qué ids existen probando links.
 5. **`ruta_del_pdf` nunca sale de `STORAGE_PATH`.** Las rutas las arma el back, pero si la base tuviera una ruta rara (por ejemplo, con `../`), la descarga la frena en vez de leer cualquier archivo del servidor.
 6. **SHA-256 de cada archivo.** Permite comprobar más adelante que el archivo no cambió en disco y detectar duplicados; hoy se devuelve en la respuesta de la subida.
+
+### Compensación archivo/base
+
+La base y el disco no comparten una transacción: ningún `commit` cubre a los dos. `subir_documento` (`application/subir_documento.py`) los mantiene parejos con este orden:
+
+1. **Valida todo antes de tocar nada:** legajo, estado, tipo, firma y tamaño. Si algo falla, no se escribe ni el archivo ni la fila.
+2. **Escribe el archivo nuevo** en disco, con nombre UUID (`guardar_pdf`).
+3. **Guarda la fila** en `documentos` (`guardar_documento`). Si la base falla, **compensa**: borra el archivo recién escrito (`borrar_pdf`) y deja pasar el error, que llega al cliente como 500 `INTERNAL_ERROR`. No queda ni fila ni archivo, y el aspirante puede volver a subirlo.
+4. **Si reemplazó un documento, recién ahora borra el archivo viejo.**
+
+**Por qué el archivo viejo se borra al final:** hasta que la base hace `commit`, la fila sigue apuntando al archivo viejo. Si se borrara antes y la base fallara, quedaría una fila que apunta a un archivo que ya no existe, y el aspirante perdería un documento que había subido bien. Borrándolo al final, el peor caso es el inverso: si el proceso se corta entre el `commit` y el borrado, queda un archivo viejo sin fila. Ocupa lugar, pero nadie lo puede descargar y no rompe nada.
+
+**Qué no cubre:** si el proceso muere (se apaga el servidor) entre los pasos 2 y 3, no llega a compensar y queda un archivo huérfano, en el mismo caso inofensivo de arriba. Si alguna vez hiciera falta, lo resuelve una limpieza periódica de archivos sin fila.
+
+**Tests:**
+- `tests/gestion_documental/test_casos_de_uso.py::test_si_falla_la_base_se_borra_el_archivo_recien_escrito`: el caso de uso, con un repositorio y un disco falsos.
+- `tests/gestion_documental/test_router.py::test_si_la_base_falla_al_guardar_da_500_y_no_queda_ningun_archivo`: de punta a punta, por `POST /seguimiento/{token}/documentos`, con la base de test y una carpeta propia. Fuerza el fallo de `guardar_documento` y verifica que el archivo llegó a escribirse, que la respuesta es 500 y que después no queda ningún archivo ni fila. Si se saca el `borrar_pdf` del `except`, este test falla.
+- `tests/gestion_documental/test_router.py::test_subir_otro_del_mismo_tipo_reemplaza_la_fila_y_borra_el_archivo_viejo`: el reemplazo deja una sola fila y borra el archivo viejo.
+
+### PDFs con contenido activo
+
+**Qué frena el sistema:** todo lo que no empieza con la firma `%PDF-` o pasa los 5 MB (`validar_pdf`, en `domain/pdf.py`). Da igual el nombre o el Content-Type que mande el navegador. Un HTML con un `<script>` renombrado a `.pdf` da 422 `ARCHIVO_INVALIDO` y no llega al disco, y lo mismo pasa con un archivo que tiene `%PDF-` en el medio y no al principio.
+
+**Qué no frena:** el contenido de un PDF que sí empieza con `%PDF-`. Un PDF real puede traer JavaScript (el formato lo permite), y un archivo "políglota" puede empezar con `%PDF-` y tener HTML con un `<script>` más adelante. El sistema no abre ni analiza el PDF por dentro: eso requeriría un antivirus o un sanitizador de PDFs, fuera del alcance del Core.
+
+**Por qué igual no se ejecuta:** el archivo nunca se sirve como HTML. Sale solo por los endpoints de descarga, que responden:
+- `Content-Type: application/pdf`: el navegador lo abre con su visor de PDF, no como página.
+- `X-Content-Type-Options: nosniff`: el navegador no "adivina" el tipo mirando el contenido, así que no lo trata como HTML aunque adentro haya un `<script>`.
+- `Content-Disposition: inline`: se muestra en el visor, con el nombre original solo como nombre del archivo.
+- `Cache-Control: no-store`: no queda copia en la caché del navegador ni de un proxy.
+
+Además, la carpeta de PDFs no la sirve ninguna URL. El JavaScript dentro de un PDF real queda en manos del visor, que en los navegadores actuales corre en un entorno aislado y sin acceso a la página.
+
+**Tests** (en `tests/gestion_documental/test_router.py`):
+- `test_contenido_activo_sin_la_firma_al_principio_da_422_y_no_llega_al_disco[html-con-script]`: HTML con `<script>`, como `dni.pdf` y `application/pdf`.
+- `test_contenido_activo_sin_la_firma_al_principio_da_422_y_no_llega_al_disco[firma-pdf-en-el-medio]`: `%PDF-` en el medio y no al principio.
+- `test_un_poliglota_pdf_con_script_se_acepta_pero_nunca_se_sirve_como_html`: se acepta y se descarga igual, con los cuatro headers de arriba.
 
 ---
 
@@ -72,7 +109,7 @@ Cada aspirante sube entre 5 y 7 PDFs: DNI, títulos, partida de nacimiento, cons
 - Base y disco son dos lugares: hay que respaldar los dos (el volumen `pdfs` y la base).
 - Si alguien borra un archivo a mano, su fila queda y la descarga da 404.
 - Con varios servidores haría falta un disco compartido o pasar a la opción C.
-- `%PDF-` al principio prueba que el archivo dice ser PDF, no que sea un PDF sano: un PDF malicioso igual pasa. Lo mitiga que se descarga con `nosniff` y lo abre el visor del navegador.
+- `%PDF-` al principio prueba que el archivo dice ser PDF, no que sea un PDF sano: un PDF malicioso igual pasa. Lo mitiga que se descarga con `nosniff` y lo abre el visor del navegador (ver [PDFs con contenido activo](#pdfs-con-contenido-activo)).
 
 ### Riesgos y Mitigaciones
 | Riesgo | Mitigación |
@@ -82,7 +119,8 @@ Cada aspirante sube entre 5 y 7 PDFs: DNI, títulos, partida de nacimiento, cons
 | Ver el documento de otro aspirante | El aspirante solo descarga de su legajo (404 igual para ajeno o inexistente); el coordinador necesita su rol |
 | Archivos enormes que llenen la memoria o el disco | Se leen como mucho 5 MB + 1 byte; la base además tiene `tamanio_bytes` entre 1 byte y 5 MB |
 | El navegador o un proxy guarda una copia del PDF | `Cache-Control: no-store` |
-| Fila y archivo desincronizados | Orden de escritura de la decisión 3 |
+| Fila y archivo desincronizados | Orden de escritura y compensación (ver [Compensación archivo/base](#compensación-archivobase)) |
+| Un PDF real con JavaScript, o un políglota PDF/HTML | Se descarga solo como `application/pdf` con `nosniff`, `inline` y `no-store`; nunca se sirve como HTML |
 | Dos subidas del mismo tipo al mismo tiempo | La base garantiza una fila por tipo; la segunda daría 500 (anotado como `shortcut` en el repositorio) |
 
 ---

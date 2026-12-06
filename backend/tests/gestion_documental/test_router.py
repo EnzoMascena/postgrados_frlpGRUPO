@@ -4,14 +4,19 @@ una carpeta temporal como STORAGE_PATH (la pone el conftest)."""
 import hashlib
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 from sqlmodel import select
 
+from main import app
 from src.gestion_documental.domain.pdf import MENSAJE_DEMASIADO_GRANDE, MENSAJE_NO_ES_PDF
 from src.gestion_documental.domain.tipos import TAMANIO_MAXIMO_BYTES
 from src.gestion_documental.infrastructure.almacenamiento import borrar_pdf, ruta_del_pdf
 from src.gestion_documental.infrastructure.orm_models import DocumentoORM
+from src.gestion_documental.infrastructure.pg_repository import PgDocumentoRepository
 from src.inscripcion.infrastructure.links import crear_link_seguimiento
 from src.legajos.domain.estados import EstadoLegajo
+from src.shared.config import settings
 from tests.fabricas import crear_carrera, crear_cohorte, crear_legajo
 
 PDF = b"%PDF-1.7\n1 0 obj << >> endobj\n%%EOF"
@@ -43,6 +48,20 @@ def subir(client, token, tipo="DNI", contenido=PDF, nombre="dni.pdf"):
 
 def documentos(session) -> list[DocumentoORM]:
     return list(session.exec(select(DocumentoORM)))
+
+
+@pytest.fixture
+def disco_vacio(monkeypatch, tmp_path):
+    """Una carpeta de PDFs solo para este test, para poder afirmar que no quedó ningún archivo.
+
+    La del conftest la comparten todos los tests de la corrida.
+    """
+    monkeypatch.setattr(settings, "storage_path", str(tmp_path))
+    return tmp_path
+
+
+def archivos_en(carpeta) -> list:
+    return [ruta for ruta in carpeta.rglob("*") if ruta.is_file()]
 
 
 # --- POST /seguimiento/{token}/documentos ---
@@ -94,6 +113,30 @@ def test_subir_otro_del_mismo_tipo_reemplaza_la_fila_y_borra_el_archivo_viejo(
     assert segundo["checksumSha256"] == hashlib.sha256(nuevo_pdf).hexdigest()
     assert not ruta_del_pdf(viejo).exists()
     assert ruta_del_pdf(filas[0].path_storage).read_bytes() == nuevo_pdf
+
+
+@pytest.mark.usefixtures("client")  # pone la sesión del test en la app
+def test_si_la_base_falla_al_guardar_da_500_y_no_queda_ningun_archivo(
+    session, token, disco_vacio, monkeypatch
+):
+    # Compensación archivo/base (ADR-002): el PDF ya está en disco cuando la base falla.
+    en_disco_al_fallar = []
+
+    def base_caida(self, *args, **kwargs):
+        en_disco_al_fallar.extend(archivos_en(disco_vacio))
+        raise OperationalError("INSERT INTO documentos", {}, Exception("la base se cayó"))
+
+    monkeypatch.setattr(PgDocumentoRepository, "guardar_documento", base_caida)
+    # Con el valor por defecto, el TestClient vuelve a levantar la excepción del 500.
+    cliente = TestClient(app, raise_server_exceptions=False)
+
+    respuesta = subir(cliente, token)
+
+    assert respuesta.status_code == 500
+    assert respuesta.json()["error"] == "INTERNAL_ERROR"
+    assert len(en_disco_al_fallar) == 1  # el archivo llegó a escribirse antes del fallo
+    assert archivos_en(disco_vacio) == []  # y la compensación lo borró
+    assert documentos(session) == []
 
 
 @pytest.mark.parametrize(
@@ -219,6 +262,48 @@ def test_un_documento_que_no_existe_da_404_al_coordinador(client, headers_coordi
     url = f"{API}/documentos/00000000-0000-0000-0000-000000000000/download"
 
     assert client.get(url, headers=headers_coordinador).status_code == 404
+
+
+# --- PDFs con contenido activo (ADR-002) ---
+
+HTML_CON_SCRIPT = b"<html><script>alert(1)</script></html>"
+
+
+@pytest.mark.parametrize(
+    "contenido",
+    [
+        pytest.param(HTML_CON_SCRIPT, id="html-con-script"),
+        pytest.param(HTML_CON_SCRIPT + PDF, id="firma-pdf-en-el-medio"),
+    ],
+)
+def test_contenido_activo_sin_la_firma_al_principio_da_422_y_no_llega_al_disco(
+    client, session, token, disco_vacio, contenido
+):
+    # `subir` lo manda como "dni.pdf" y con Content-Type application/pdf: el nombre y el tipo que
+    # declara el navegador no cuentan, solo los primeros bytes.
+    respuesta = subir(client, token, contenido=contenido)
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["error"] == "ARCHIVO_INVALIDO"
+    assert respuesta.json()["message"] == MENSAJE_NO_ES_PDF
+    assert archivos_en(disco_vacio) == []
+    assert documentos(session) == []
+
+
+def test_un_poliglota_pdf_con_script_se_acepta_pero_nunca_se_sirve_como_html(client, token):
+    # Empieza con %PDF-, así que por su firma es un PDF; adentro trae un <script>.
+    poliglota = b"%PDF-1.7\n" + HTML_CON_SCRIPT + b"\n%%EOF"
+    subida = subir(client, token, contenido=poliglota)
+    assert subida.status_code == 201
+
+    respuesta = descarga_del_aspirante(client, token, subida.json()["documentoId"])
+
+    assert respuesta.status_code == 200
+    assert respuesta.content == poliglota  # vuelve tal cual: no se limpia ni se reescribe
+    assert respuesta.headers["content-type"] == "application/pdf"
+    assert respuesta.headers["x-content-type-options"] == "nosniff"
+    assert respuesta.headers["content-disposition"].startswith("inline;")
+    assert respuesta.headers["cache-control"] == "no-store"
 
 
 # --- GET /seguimiento/{token} ---
