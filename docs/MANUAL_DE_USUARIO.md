@@ -12,14 +12,15 @@
 5. [Aspirante, paso a paso](#5-aspirante-paso-a-paso)
 6. [Coordinador, paso a paso](#6-coordinador-paso-a-paso)
 7. [Emails del sistema](#7-emails-del-sistema)
-8. [Pantallas en construcción](#8-pantallas-en-construcción)
-9. [Problemas frecuentes](#9-problemas-frecuentes)
+8. [Seguimiento: qué ve el aspirante en cada estado](#8-seguimiento-qué-ve-el-aspirante-en-cada-estado)
+9. [Pantallas en construcción](#9-pantallas-en-construcción)
+10. [Problemas frecuentes](#10-problemas-frecuentes)
 
 ## 1. Qué es el sistema
 
 El sistema reemplaza el trámite en papel de la Secretaría de Posgrado: el aspirante se preinscribe y sube su documentación por la web, y la coordinación la revisa, la aprueba y le da seguimiento hasta que el alumno se gradúa.
 
-La versión 1.0 cubre el **Core**: preinscripción, documentación, revisión, aprobación, matrícula, graduación y baja. Las pantallas del módulo especializado (legajo académico, planilla docente y estadísticas) todavía son maquetas: ver la [sección 8](#8-pantallas-en-construcción).
+La versión 1.0 cubre el **Core**: preinscripción, documentación, revisión, aprobación, matrícula, graduación y baja. Las pantallas del módulo especializado (legajo académico, planilla docente y estadísticas) todavía son maquetas: ver la [sección 9](#9-pantallas-en-construcción).
 
 ## 2. Instalación
 
@@ -300,11 +301,69 @@ En MailHog el logo de la UTN no se ve, porque va adjunto dentro del email y Mail
 
 ![Email de vencimiento a los coordinadores](guia/emails-07-vencimiento.png)
 
-## 8. Pantallas en construcción
+## 8. Seguimiento: qué ve el aspirante en cada estado
+
+En "Mi preinscripción", la página a la que entra con su link, el aspirante ve arriba a la derecha el código de seguimiento y una etiqueta con el estado. Debajo, un aviso de color le dice qué le toca hacer: azul si va bien y tiene que esperar, amarillo si tiene que corregir algo, verde si lo aprobaron y rojo si el trámite terminó sin aprobarse.
+
+### 8.1. El aviso de cada estado
+
+| Estado | Color | Lo que dice el aviso |
+|---|---|---|
+| Borrador | Azul | **Tu preinscripción está guardada.** Subí tus documentos y enviá a revisión. |
+| Pendiente y En revisión | Azul | **Recibimos tu preinscripción.** La Secretaría la está revisando. Te avisamos por email cuando haya novedades. Es el mismo aviso en los dos estados: la diferencia se ve en la etiqueta de arriba |
+| Observado | Amarillo | **Tu legajo tiene observaciones.** Muestra el comentario del coordinador y abajo: Corregí lo que te pedimos y volvé a enviar. |
+| Completado | Verde | **¡Aprobado!** Tu número de legajo es … Tenés hasta el … para matricularte; después se libera la vacante. Si esa fecha ya pasó y el sistema todavía no lo venció, dice que el plazo venció y que le escriba a la Secretaría |
+| Activo | Verde | **Ya sos estudiante.** Tu matrícula está confirmada. Tu número de legajo es … |
+| Graduado | Verde | **Ya te graduaste.** ¡Felicitaciones! Completaste la carrera. |
+| Rechazado | Rojo | **Tu preinscripción no fue aceptada.** Te mandamos un email con el resultado. Si tenés dudas, escribile a la Secretaría de Posgrado. |
+| Vencido | Rojo | **Venció el plazo para matricularte.** Pasaron 30 días desde la aprobación y se liberó la vacante. Si querés seguir, escribile a la Secretaría de Posgrado. |
+| Baja | Rojo | **Tu legajo está dado de baja.** Si creés que es un error, escribile a la Secretaría de Posgrado. |
+
+### 8.2. Qué puede hacer en cada estado
+
+El aspirante solo puede cambiar algo en **Borrador** y en **Observado**. En los demás estados la Secretaría ya tiene el legajo, así que la página es de solo lectura.
+
+| Estado | Editar sus datos | Subir o reemplazar PDFs | Enviar |
+|---|---|---|---|
+| Borrador | Sí, con "Editar mis datos" | Sí | "Enviar a revisión", cuando están todos los documentos obligatorios |
+| Observado | Sí, con "Editar mis datos" | Sí | "Reenviar corrección", también con todos los obligatorios |
+| Pendiente, En revisión, Completado, Activo, Graduado, Rechazado, Vencido y Baja | No | No | No |
+
+En todos los estados puede ver sus datos, sus carreras y los PDFs que subió, con "Ver". Cuando no se puede cambiar nada, el botón "Editar mis datos" y "Enviar" no aparecen, y la documentación dice "Tu legajo ya no está en Borrador ni Observado: la documentación no se puede cambiar". Si igual intenta cambiar algo, por ejemplo desde otra pestaña que quedó abierta, el back lo rechaza.
+
+Mientras está editando sus datos, el botón de enviar se esconde: primero guarda o cancela.
+
+### 8.3. Capturas
+
+Borrador: puede subir los PDFs y editar sus datos.
+
+![Seguimiento en Borrador](guia/seguimiento-01-borrador.png)
+
+Pendiente: ya no puede cambiar nada.
+
+![Seguimiento en Pendiente](guia/seguimiento-02-pendiente.png)
+
+Observado: ve el comentario del coordinador y puede corregir y reenviar.
+
+![Seguimiento en Observado](guia/seguimiento-03-observado.png)
+
+Completado: ve su número de legajo y la fecha límite para matricularse.
+
+![Seguimiento en Completado](guia/seguimiento-04-completado.png)
+
+Graduado:
+
+![Seguimiento en Graduado](guia/seguimiento-05-graduado.png)
+
+Rechazado:
+
+![Seguimiento en Rechazado](guia/seguimiento-06-rechazado.png)
+
+## 9. Pantallas en construcción
 
 En el menú de la izquierda, **Legajo académico**, **Estadísticas** y **Planilla** dicen "(demo)". Son del módulo especializado y muestran datos de ejemplo: no leen la base y lo que se cambia ahí no se guarda. Arriba de cada una hay un cartel amarillo que dice "Maqueta con datos de ejemplo".
 
-## 9. Problemas frecuentes
+## 10. Problemas frecuentes
 
 | Qué pasa | Por qué y qué hacer |
 |---|---|
