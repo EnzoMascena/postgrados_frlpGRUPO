@@ -94,5 +94,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # Vitest con jsdom: login y dashboard con la API simulada (no necesita el back).
+      - name: Tests
+        run: npm test
+
       - name: Build
         run: npm run build

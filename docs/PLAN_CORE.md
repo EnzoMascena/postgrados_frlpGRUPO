@@ -242,7 +242,7 @@ Las columnas de semáforo que trae ARQUITECTURA §8.1 quedan para el módulo esp
 
 El legajo nace en BORRADOR cuando el aspirante guarda el formulario. Desde ahí, cada cambio pasa por `ServicioEstados.cambiar(...)`, que valida la transición con la tabla, aplica los efectos, guarda una fila de auditoría y manda el email que corresponda.
 
-Las únicas acciones del aspirante son ENVIAR y CORREGIR. Las demás las dispara el coordinador desde el detalle del legajo, salvo VENCER, que corre en la tarea diaria (o con el comando manual), y GRADUAR, que no se usa en el Core.
+Las únicas acciones del aspirante son ENVIAR y CORREGIR. Las demás las dispara el coordinador desde el detalle del legajo, salvo VENCER, que corre en la tarea diaria (o con el comando manual). GRADUAR también la dispara el coordinador (ADR-008).
 
 | Acción | De → a | Quién | Efectos | Email |
 | --- | --- | --- | --- | --- |
@@ -255,7 +255,7 @@ Las únicas acciones del aspirante son ENVIAR y CORREGIR. Las demás las dispara
 | MATRICULAR | COMPLETADO → ACTIVO | Coordinador | Guarda `fecha_activacion` | — |
 | VENCER | COMPLETADO → VENCIDO | Sistema (tarea diaria) | 30 días o más desde `fecha_aprobacion` (BR-005) | `vencimiento_coordinador` a cada coordinador activo |
 | DAR\_DE\_BAJA | ACTIVO → BAJA | Coordinador | Comentario opcional | — |
-| GRADUAR | ACTIVO → GRADUADO | Sistema | Queda en la tabla para el módulo C; en el Core no se dispara | — |
+| GRADUAR | ACTIVO → GRADUADO | Coordinador | Confirmación; el sistema no tiene con qué decidirlo solo (ADR-008) | — |
 
 - **Número de legajo:** `AA-CCC-SSS`, con el año de la cohorte en dos dígitos, el número de cohorte y el secuencial dentro de la cohorte, empezando en 001. Ejemplo: `26-001-045`. El siguiente es el mayor secuencial ya usado en la cohorte más 1. Para que dos aprobaciones simultáneas no repitan número, el repositorio bloquea la fila de la cohorte (`SELECT … FOR UPDATE`) antes de calcularlo.
 - **Código de seguimiento:** 8 caracteres hexadecimales en mayúscula (por ejemplo `7F3A9C21`). Se genera al crear el borrador y es el "número de seguimiento" que ve el aspirante.
@@ -508,7 +508,7 @@ Las dos descargas responden `application/pdf` con `Content-Disposition: inline`,
 { "accion": "OBSERVAR", "comentario": "Falta la copia del título de grado legalizada" }
 ```
 
-Responde el detalle actualizado. OBSERVAR sin comentario (o con menos de 5 caracteres) → 422; acción que no corresponde → 409 `TRANSICION_INVALIDA`; ENVIAR, CORREGIR, VENCER o GRADUAR desde el coordinador → 403.
+Responde el detalle actualizado. OBSERVAR sin comentario (o con menos de 5 caracteres) → 422; acción que no corresponde → 409 `TRANSICION_INVALIDA`; ENVIAR, CORREGIR o VENCER desde el coordinador → 403.
 
 ## 11. Emails
 

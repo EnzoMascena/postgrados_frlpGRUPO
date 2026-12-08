@@ -48,7 +48,7 @@ El legajo pasa por 10 estados (BORRADOR, PENDIENTE, EN_REVISION, OBSERVADO, COMP
 | RECHAZAR | EN_REVISION → RECHAZADO | COORDINADOR |
 | MATRICULAR | COMPLETADO → ACTIVO | COORDINADOR |
 | VENCER | COMPLETADO → VENCIDO | SISTEMA |
-| GRADUAR | ACTIVO → GRADUADO | SISTEMA (queda para el módulo C; en el Core no se dispara) |
+| GRADUAR | ACTIVO → GRADUADO | COORDINADOR (cambió el 04/12/2026: ver ADR-008) |
 | DAR_DE_BAJA | ACTIVO → BAJA | COORDINADOR |
 
 - **Orden de validación:** primero el rol y después el estado. Si el rol no puede hacer la acción → 403 `FORBIDDEN` ("No tenés permiso para esta acción"); si el estado no corresponde → 409 `TRANSICION_INVALIDA` ("No se puede APROBAR un legajo en estado PENDIENTE"). Validar el rol primero evita que alguien sin permiso averigüe en qué estado está un legajo probando acciones. En los dos casos no cambia nada.

@@ -126,7 +126,7 @@ def test_recorrido_del_coordinador_hasta_matricular(
     assert respuesta.status_code == 200
     assert respuesta.json()["estado"] == "ACTIVO"
     assert respuesta.json()["fechaActivacion"] is not None
-    assert respuesta.json()["accionesPermitidas"] == ["DAR_DE_BAJA"]
+    assert respuesta.json()["accionesPermitidas"] == ["GRADUAR", "DAR_DE_BAJA"]
     assert len(bandeja) == emails_antes
 
     # Una fila de auditoría por cambio, en orden, con quién lo hizo.
@@ -243,7 +243,7 @@ def test_observar_sin_comentario_suficiente_da_422(
     assert _auditoria(session, legajo.id) == []
 
 
-@pytest.mark.parametrize("accion", ["ENVIAR", "CORREGIR", "VENCER", "GRADUAR"])
+@pytest.mark.parametrize("accion", ["ENVIAR", "CORREGIR", "VENCER"])
 def test_las_acciones_que_no_son_del_coordinador_dan_403(
     client, headers_coordinador, pendiente, accion
 ):
@@ -258,6 +258,77 @@ def test_una_accion_que_no_existe_da_422(client, headers_coordinador, pendiente)
 
     assert respuesta.status_code == 422
     assert set(respuesta.json()) == CLAVES_DE_ERROR
+
+
+# --- GRADUAR: la dispara la coordinadora (ADR-008) ---
+
+
+@pytest.fixture
+def activo(session, cohorte, carrera):
+    return crear_legajo(
+        session,
+        cohorte,
+        [carrera],
+        estado=EstadoLegajo.ACTIVO,
+        numero_legajo="26-001-001",
+        fecha_activacion=datetime(2026, 11, 20, 10, 0, tzinfo=UTC),
+    )
+
+
+def test_la_coordinadora_gradua_un_legajo_activo(
+    client, session, headers_coordinador, activo, bandeja
+):
+    respuesta = cambiar(client, headers_coordinador, activo.id, "GRADUAR")
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert cuerpo["estado"] == "GRADUADO"
+    assert cuerpo["accionesPermitidas"] == []
+    # GRADUAR no tiene efectos: el número y la fecha de activación quedan como estaban.
+    assert cuerpo["numeroLegajo"] == "26-001-001"
+    assert cuerpo["historial"][-1]["accion"] == "GRADUAR"
+    assert cuerpo["historial"][-1]["rol"] == "COORDINADOR"
+    session.expire_all()
+    assert session.get(LegajoORM, activo.id).estado == "GRADUADO"
+    assert _auditoria(session, activo.id) == [
+        ("GRADUAR", "ACTIVO", "GRADUADO", "COORDINADOR", "coordinador@example.com")
+    ]
+    assert bandeja == []  # GRADUAR no manda email
+
+
+def test_graduar_un_legajo_completado_da_409(
+    client, session, headers_coordinador, cohorte, carrera
+):
+    legajo = crear_legajo(
+        session, cohorte, [carrera], estado=EstadoLegajo.COMPLETADO, numero_legajo="26-001-001"
+    )
+
+    respuesta = cambiar(client, headers_coordinador, legajo.id, "GRADUAR")
+
+    assert respuesta.status_code == 409
+    assert respuesta.json()["error"] == "TRANSICION_INVALIDA"
+    assert respuesta.json()["message"] == "No se puede GRADUAR un legajo en estado COMPLETADO"
+    session.expire_all()
+    assert session.get(LegajoORM, legajo.id).estado == "COMPLETADO"
+    assert _auditoria(session, legajo.id) == []
+
+
+def test_graduar_sin_token_da_401(client, session, activo):
+    respuesta = client.patch(estado_url(activo.id), json={"accion": "GRADUAR"})
+
+    assert respuesta.status_code == 401
+    session.expire_all()
+    assert session.get(LegajoORM, activo.id).estado == "ACTIVO"
+
+
+def test_graduar_con_un_docente_da_403(client, session, headers_docente, activo):
+    respuesta = cambiar(client, headers_docente, activo.id, "GRADUAR")
+
+    assert respuesta.status_code == 403
+    assert respuesta.json()["error"] == "FORBIDDEN"
+    session.expire_all()
+    assert session.get(LegajoORM, activo.id).estado == "ACTIVO"
+    assert _auditoria(session, activo.id) == []
 
 
 # --- Acceso: 401, 403 y 404 en los dos endpoints ---

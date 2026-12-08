@@ -163,6 +163,7 @@ docs/                    plan del Core, SRS, arquitectura y wireframes
 
 ### Documentación
 
+- [`docs/MANUAL_DE_USUARIO.md`](docs/MANUAL_DE_USUARIO.md) ([PDF](docs/MANUAL_DE_USUARIO.pdf)): cómo se usa el sistema, paso a paso y con capturas.
 - [`docs/PLAN_CORE.md`](docs/PLAN_CORE.md): alcance, reparto de tareas y contrato de la API del Core.
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y [`adr/`](adr/): cómo está armado y por qué.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): ramas, commits, Pull Requests y revisión de código.
