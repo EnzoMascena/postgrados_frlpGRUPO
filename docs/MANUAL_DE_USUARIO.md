@@ -11,14 +11,15 @@
 4. [Estados del legajo](#4-estados-del-legajo)
 5. [Aspirante, paso a paso](#5-aspirante-paso-a-paso)
 6. [Coordinador, paso a paso](#6-coordinador-paso-a-paso)
-7. [Pantallas en construcción](#7-pantallas-en-construcción)
-8. [Problemas frecuentes](#8-problemas-frecuentes)
+7. [Emails del sistema](#7-emails-del-sistema)
+8. [Pantallas en construcción](#8-pantallas-en-construcción)
+9. [Problemas frecuentes](#9-problemas-frecuentes)
 
 ## 1. Qué es el sistema
 
 El sistema reemplaza el trámite en papel de la Secretaría de Posgrado: el aspirante se preinscribe y sube su documentación por la web, y la coordinación la revisa, la aprueba y le da seguimiento hasta que el alumno se gradúa.
 
-La versión 1.0 cubre el **Core**: preinscripción, documentación, revisión, aprobación, matrícula, graduación y baja. Las pantallas del módulo especializado (legajo académico, planilla docente y estadísticas) todavía son maquetas: ver la [sección 7](#7-pantallas-en-construcción).
+La versión 1.0 cubre el **Core**: preinscripción, documentación, revisión, aprobación, matrícula, graduación y baja. Las pantallas del módulo especializado (legajo académico, planilla docente y estadísticas) todavía son maquetas: ver la [sección 8](#8-pantallas-en-construcción).
 
 ## 2. Instalación
 
@@ -251,11 +252,59 @@ Con la búsqueda y los filtros que quieras, tocás "Exportar" y se baja `inscrip
 
 ![Botón Exportar del dashboard](guia/coordinador-11-exportar.jpg)
 
-## 7. Pantallas en construcción
+## 7. Emails del sistema
+
+El sistema manda 6 emails: cinco le llegan al aspirante y uno a los coordinadores. Al aspirante le llegan al email principal que puso en el formulario, no al alternativo. En la instalación de prueba no salen a internet: se ven en MailHog, en http://localhost:8025.
+
+| Email | Cuándo sale | A quién | Asunto | Qué trae |
+|---|---|---|---|---|
+| Link de seguimiento | Al guardar el formulario de preinscripción y cada vez que se pide el link con "Enviarme el link" | Aspirante | Tu preinscripción al Posgrado UTN FRLP | El código de seguimiento y el botón "Continuar mi preinscripción", con un link nuevo que vence a los 60 días |
+| Confirmación de envío | Al tocar "Enviar a revisión" (pasa de Borrador a Pendiente) | Aspirante | Recibimos tu preinscripción | El código de seguimiento, las carreras y la cohorte |
+| Confirmación de corrección | Al tocar "Reenviar corrección" (pasa de Observado a Pendiente) | Aspirante | Recibimos tu preinscripción | Lo mismo que el de envío, pero el título dice "Recibimos tu corrección" |
+| Observación | Cuando el coordinador toca "Observar" | Aspirante | Tu legajo tiene observaciones | El comentario del coordinador y el botón "Pedir el link para corregir". No trae el link de seguimiento (ver la [sección 5.6](#56-recuperar-el-link)) |
+| Aprobación | Cuando el coordinador toca "Aprobar" | Aspirante | Tu legajo fue aprobado | El número de legajo (`AA-CCC-SSS`), las carreras y la fecha límite para matricularse: 30 días desde la aprobación |
+| Rechazo | Cuando el coordinador toca "Rechazar" | Aspirante | Resultado de tu preinscripción | El motivo, si el coordinador escribió uno |
+| Vencimiento | Cuando la tarea de las 3:00 pasa a Vencido un legajo Completado con 30 días sin matricularse | Cada coordinador activo | Venció una reserva de vacante | Apellido y nombre del aspirante, número de legajo y fecha de aprobación |
+
+Los de envío y corrección son el mismo email (`confirmacion_envio`) con dos textos: por eso son 6 emails y 7 filas. Pasar a revisión, Matricular, Graduar y Dar de baja no mandan email.
+
+Si el servidor de correo falla, el cambio de estado igual se guarda: el email no se reintenta y la falla queda en el log del back.
+
+En MailHog el logo de la UTN no se ve, porque va adjunto dentro del email y MailHog no lo muestra. En un cliente de correo real sí aparece.
+
+### 7.1. Link de seguimiento
+
+![Email con el link de seguimiento](guia/emails-01-link.png)
+
+### 7.2. Confirmación de envío
+
+![Email de confirmación de envío](guia/emails-02-envio.png)
+
+### 7.3. Observación
+
+![Email de observación](guia/emails-03-observacion.png)
+
+### 7.4. Confirmación de corrección
+
+![Email de confirmación de corrección](guia/emails-04-correccion.png)
+
+### 7.5. Aprobación
+
+![Email de aprobación](guia/emails-05-aprobacion.png)
+
+### 7.6. Rechazo
+
+![Email de rechazo](guia/emails-06-rechazo.png)
+
+### 7.7. Vencimiento, a los coordinadores
+
+![Email de vencimiento a los coordinadores](guia/emails-07-vencimiento.png)
+
+## 8. Pantallas en construcción
 
 En el menú de la izquierda, **Legajo académico**, **Estadísticas** y **Planilla** dicen "(demo)". Son del módulo especializado y muestran datos de ejemplo: no leen la base y lo que se cambia ahí no se guarda. Arriba de cada una hay un cartel amarillo que dice "Maqueta con datos de ejemplo".
 
-## 8. Problemas frecuentes
+## 9. Problemas frecuentes
 
 | Qué pasa | Por qué y qué hacer |
 |---|---|
