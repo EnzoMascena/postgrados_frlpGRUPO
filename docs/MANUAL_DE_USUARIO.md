@@ -145,6 +145,8 @@ La pantalla responde lo mismo aunque el email no esté inscripto: así nadie pue
 
 ![Recuperar el link](guia/aspirante-06-recuperar-link.png)
 
+Por qué llega un link nuevo y no el mismo, y qué pasa si entrás con un link vencido: [sección 8.4](#84-si-perdiste-el-link-o-se-venció).
+
 ### 5.7. Ver una observación y corregir
 
 Si la Secretaría te pide algo, lo ves arriba de todo, en amarillo.
@@ -262,7 +264,7 @@ El sistema manda 6 emails: cinco le llegan al aspirante y uno a los coordinadore
 | Link de seguimiento | Al guardar el formulario de preinscripción y cada vez que se pide el link con "Enviarme el link" | Aspirante | Tu preinscripción al Posgrado UTN FRLP | El código de seguimiento y el botón "Continuar mi preinscripción", con un link nuevo que vence a los 60 días |
 | Confirmación de envío | Al tocar "Enviar a revisión" (pasa de Borrador a Pendiente) | Aspirante | Recibimos tu preinscripción | El código de seguimiento, las carreras y la cohorte |
 | Confirmación de corrección | Al tocar "Reenviar corrección" (pasa de Observado a Pendiente) | Aspirante | Recibimos tu preinscripción | Lo mismo que el de envío, pero el título dice "Recibimos tu corrección" |
-| Observación | Cuando el coordinador toca "Observar" | Aspirante | Tu legajo tiene observaciones | El comentario del coordinador y el botón "Pedir el link para corregir". No trae el link de seguimiento (ver la [sección 5.6](#56-recuperar-el-link)) |
+| Observación | Cuando el coordinador toca "Observar" | Aspirante | Tu legajo tiene observaciones | El comentario del coordinador y el botón "Pedir el link para corregir". No trae el link de seguimiento (ver la [sección 8.4](#84-si-perdiste-el-link-o-se-venció)) |
 | Aprobación | Cuando el coordinador toca "Aprobar" | Aspirante | Tu legajo fue aprobado | El número de legajo (`AA-CCC-SSS`), las carreras y la fecha límite para matricularse: 30 días desde la aprobación |
 | Rechazo | Cuando el coordinador toca "Rechazar" | Aspirante | Resultado de tu preinscripción | El motivo, si el coordinador escribió uno |
 | Vencimiento | Cuando la tarea de las 3:00 pasa a Vencido un legajo Completado con 30 días sin matricularse | Cada coordinador activo | Venció una reserva de vacante | Apellido y nombre del aspirante, número de legajo y fecha de aprobación |
@@ -358,6 +360,23 @@ Graduado:
 Rechazado:
 
 ![Seguimiento en Rechazado](guia/seguimiento-06-rechazado.png)
+
+### 8.4. Si perdiste el link o se venció
+
+El link de seguimiento es la única forma de entrar: el aspirante no tiene usuario ni contraseña. Cada link vence a los **60 días** de haberse enviado. Si lo perdió o se le venció, pide uno nuevo:
+
+1. Entra a http://localhost:3000/inscripcion. Arriba de todo está la tarjeta **"¿Ya empezaste tu preinscripción?"**, que aparece aunque la inscripción esté cerrada.
+2. Escribe el email con el que se inscribió y toca **"Enviarme el link"**.
+3. La pantalla responde "Si hay una preinscripción con ese email, te enviamos un link para continuar.", exista o no el email: así nadie puede averiguar quién se preinscribió.
+4. Le llega el email de link de seguimiento ([7.1](#71-link-de-seguimiento)) con un link nuevo, que dura otros 60 días. Si tiene más de una preinscripción con ese email, el link es de la más reciente.
+
+Los links anteriores siguen andando hasta que vencen. Se pueden pedir hasta 10 links por hora desde la misma conexión.
+
+Si entra con un link vencido o mal copiado, ve "Este link no es válido" y el botón "Pedir un link nuevo", que lo lleva a esa tarjeta con el cursor ya en el campo del email. El botón "Pedir el link para corregir" del email de observación hace lo mismo.
+
+![Link vencido o inválido](guia/seguimiento-07-link-invalido.png)
+
+**Por qué el sistema manda un link nuevo y no reenvía el mismo.** El link lleva un código secreto al azar (el token). En la base no se guarda ese código, sino su hash (SHA-256): una huella que sirve para comprobar si un link es válido, pero con la que no se puede reconstruir el código. El link completo existe una sola vez, en el email que se mandó, así que el sistema no tiene de dónde sacarlo para reenviarlo y la única opción es generar otro. La ventaja es que, aunque alguien lea la base de datos, no puede armar ningún link para entrar a un legajo ajeno. Por eso tampoco el email de observación trae el link, sino el botón para pedirlo. La decisión está en el [ADR-005](../adr/ADR-005-link-de-seguimiento.md).
 
 ## 9. Pantallas en construcción
 
