@@ -12,6 +12,7 @@ Este proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 > Los cambios que están en `develop` pero no en un release van acá.
 
 ### Added
+- Manual de usuario v1.0 en `docs/MANUAL_DE_USUARIO.md`, también en PDF: instalación, roles, estados del legajo, el paso a paso del aspirante y del coordinador (con Graduar, Rechazar y Dar de baja) y problemas frecuentes. `docs/GUIA_USO.md` ahora apunta al manual
 - Tests de punta a punta de la subida de PDFs: si la base falla después de escribir el archivo, la respuesta es 500 y no queda ningún archivo en disco; un HTML con `<script>` o un archivo con `%PDF-` en el medio dan 422 sin llegar al disco, y un políglota que empieza con `%PDF-` se acepta pero se descarga solo como `application/pdf` con `nosniff`. Documentado en el ADR-002 (compensación archivo/base y PDFs con contenido activo)
 - Tests del front con Vitest y Testing Library (`npm test`, también en el CI): el login guarda la sesión y entra al dashboard, muestra el error del back con un 401 y deshabilita el botón mientras ingresa; el dashboard dibuja la tabla con los legajos que devuelve la API. El back se simula con un `fetch` falso
 
