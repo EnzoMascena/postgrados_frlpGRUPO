@@ -48,6 +48,7 @@ import Topbar from '../../shared/layout/Topbar'
 import Card from '../../shared/components/Card'
 import Badge from '../../shared/components/Badge'
 import Button from '../../shared/components/Button'
+import AvisoMaqueta from '../../shared/components/AvisoMaqueta'
 import Field from '../../shared/components/Field'
 import StatCard from '../../shared/components/StatCard'
 import BarraProgreso from '../../shared/components/Barraprogreso'
@@ -150,6 +151,8 @@ export default function Legajo() {
       </Topbar>
 
       <div className="p-5">
+        <AvisoMaqueta />
+
         {/* AVISO AUTOMÁTICO: solo se dibuja si proximoAVencer existe.
             Mostrar esto en la exposición: es el alerta temprana que
             hoy el sistema en papel no da. */}
